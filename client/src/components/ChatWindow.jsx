@@ -1,8 +1,17 @@
+import { useEffect, useRef } from "react";
 import { Sparkles, Menu } from "lucide-react";
 import ChatInput from "./ChatInput";
 import Message from "./Message";
 
 function ChatWindow({ messages, onSendMessage, toggleSidebar, loading }) {
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [messages, loading]);
+
   const suggestions = [
     {
       title: "Write some code",
@@ -86,6 +95,8 @@ function ChatWindow({ messages, onSendMessage, toggleSidebar, loading }) {
                 <span></span>
               </div>
             )}
+
+            <div ref={bottomRef}></div>
           </div>
         )}
       </section>
