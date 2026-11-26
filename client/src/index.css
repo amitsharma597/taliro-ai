@@ -654,3 +654,22 @@ button {
 .code-block pre {
   overflow-x: auto;
 }
+.response-copy-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  transition: all 0.2s ease;
+}
+.response-copy-button:hover {
+  color: var(--text);
+  border-color: var(--blue);
+  background: rgba(59, 130, 246, 0.08);
+}

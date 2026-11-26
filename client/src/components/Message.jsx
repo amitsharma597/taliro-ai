@@ -63,6 +63,18 @@ function CodeBlock({ className, children, ...props }) {
 
 function Message({ message }) {
   const isUser = message.role === "user";
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyResponse = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+
+      setTimeout(() => setCopied(false), 2000);
+    } catch (error) {
+      console.error("Failed to copy response:", error);
+    }
+  };
 
   return (
     <div className="message">
@@ -74,15 +86,26 @@ function Message({ message }) {
         {isUser ? (
           <p>{message.content}</p>
         ) : (
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            components={{
-              pre: ({ children }) => <>{children}</>,
-              code: CodeBlock,
-            }}
-          >
-            {message.content}
-          </ReactMarkdown>
+          <>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                pre: ({ children }) => <>{children}</>,
+                code: CodeBlock,
+              }}
+            >
+              {message.content}
+            </ReactMarkdown>
+
+            <button
+              className="response-copy-button"
+              onClick={handleCopyResponse}
+              aria-label="Copy AI response"
+            >
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? "Copied" : "Copy response"}
+            </button>
+          </>
         )}
       </div>
     </div>
