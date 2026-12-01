@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, RotateCw } from "lucide-react";
 
 function CodeBlock({ className, children, ...props }) {
   const [copied, setCopied] = useState(false);
@@ -61,7 +61,7 @@ function CodeBlock({ className, children, ...props }) {
   );
 }
 
-function Message({ message }) {
+function Message({ message, onRegenerate, loading }) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
 
@@ -97,14 +97,26 @@ function Message({ message }) {
               {message.content}
             </ReactMarkdown>
 
-            <button
-              className="response-copy-button"
-              onClick={handleCopyResponse}
-              aria-label="Copy AI response"
-            >
-              {copied ? <Check size={15} /> : <Copy size={15} />}
-              {copied ? "Copied" : "Copy response"}
-            </button>
+            <div className="response-actions">
+              <button
+                className="response-copy-button"
+                onClick={handleCopyResponse}
+                aria-label="Copy AI response"
+              >
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                {copied ? "Copied" : "Copy response"}
+              </button>
+
+              <button
+                className="response-copy-button"
+                onClick={() => onRegenerate(message.id)}
+                disabled={loading}
+                aria-label="Regenerate response"
+              >
+                <RotateCw size={15} />
+                Regenerate
+              </button>
+            </div>
           </>
         )}
       </div>

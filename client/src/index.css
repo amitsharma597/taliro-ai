@@ -673,3 +673,9 @@ button {
   border-color: var(--blue);
   background: rgba(59, 130, 246, 0.08);
 }
+.response-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}

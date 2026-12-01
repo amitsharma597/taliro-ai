@@ -3,7 +3,13 @@ import { Sparkles, Menu } from "lucide-react";
 import ChatInput from "./ChatInput";
 import Message from "./Message";
 
-function ChatWindow({ messages, onSendMessage, toggleSidebar, loading }) {
+function ChatWindow({
+  messages,
+  onSendMessage,
+  onRegenerate,
+  toggleSidebar,
+  loading,
+}) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -85,7 +91,12 @@ function ChatWindow({ messages, onSendMessage, toggleSidebar, loading }) {
         ) : (
           <div className="messages">
             {messages.map((message) => (
-              <Message key={message.id} message={message} />
+              <Message
+                key={message.id}
+                message={message}
+                onRegenerate={onRegenerate}
+                loading={loading}
+              />
             ))}
 
             {loading && (

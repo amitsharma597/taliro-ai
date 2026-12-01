@@ -66,6 +66,40 @@ function App() {
       setLoading(false);
     }
   };
+
+  const handleRegenerate = async (messageId) => {
+    if (loading) return;
+
+    const assistantIndex = messages.findIndex(
+      (message) => message.id === messageId,
+    );
+
+    if (assistantIndex === -1) return;
+
+    const previousUserMessage = [...messages]
+      .slice(0, assistantIndex)
+      .reverse()
+      .find((message) => message.role === "user");
+
+    if (!previousUserMessage) return;
+
+    setLoading(true);
+
+    try {
+      const reply = await sendChatMessage(previousUserMessage.content);
+
+      setMessages((prev) =>
+        prev.map((message) =>
+          message.id === messageId ? { ...message, content: reply } : message,
+        ),
+      );
+    } catch (error) {
+      console.error("Failed to regenerate response:", error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="app">
       <Sidebar
@@ -73,9 +107,11 @@ function App() {
         onNewChat={handleNewChat}
         onClose={() => setSidebarOpen(false)}
       />
+
       <ChatWindow
         messages={messages}
         onSendMessage={handleSendMessage}
+        onRegenerate={handleRegenerate}
         toggleSidebar={toggleSidebar}
         loading={loading}
       />
