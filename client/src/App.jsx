@@ -38,8 +38,8 @@ function App() {
       id: Date.now(),
       role: "user",
       content: text,
+      timestamp: new Date().toISOString(),
     };
-
     setMessages((prev) => [...prev, userMessage]);
     setLoading(true);
 
@@ -50,6 +50,7 @@ function App() {
         id: Date.now() + 1,
         role: "assistant",
         content: reply,
+        timestamp: new Date().toISOString(),
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
@@ -58,8 +59,8 @@ function App() {
         id: Date.now() + 1,
         role: "assistant",
         content: "Sorry, something went wrong. Please try again.",
+        timestamp: new Date().toISOString(),
       };
-
       setMessages((prev) => [...prev, errorMessage]);
       console.error("Failed to send message:", error.message);
     } finally {

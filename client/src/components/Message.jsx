@@ -75,6 +75,12 @@ function Message({ message, onRegenerate, loading }) {
       console.error("Failed to copy response:", error);
     }
   };
+  const formattedTime = message.timestamp
+    ? new Date(message.timestamp).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "";
 
   return (
     <div className="message">
@@ -116,6 +122,7 @@ function Message({ message, onRegenerate, loading }) {
                 <RotateCw size={15} />
                 Regenerate
               </button>
+              <span className="message-time">{formattedTime}</span>
             </div>
           </>
         )}
