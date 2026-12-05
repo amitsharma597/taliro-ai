@@ -100,10 +100,18 @@ function ChatWindow({
             ))}
 
             {loading && (
-              <div className="thinking-indicator">
-                <span></span>
-                <span></span>
-                <span></span>
+              <div className="typing-indicator">
+                <div className="typing-avatar">T</div>
+
+                <div className="typing-content">
+                  <span className="typing-text">Taliro is thinking...</span>
+
+                  <div className="typing-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
               </div>
             )}
 

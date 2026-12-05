@@ -686,3 +686,99 @@ button {
   font-size: 11px;
   opacity: 0.7;
 }
+.typing-indicator {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 0;
+  animation: typingAppear 0.3s ease;
+}
+.typing-avatar {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.25);
+  animation: avatarGlow 2s infinite ease-in-out;
+}
+.typing-card {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 12px 16px;
+  border: 1px solid rgba(59, 130, 246, 0.16);
+  border-radius: 12px;
+  background: linear-gradient(
+    110deg,
+    rgba(59, 130, 246, 0.07),
+    rgba(99, 102, 241, 0.025)
+  );
+}
+.typing-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.typing-title {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.typing-status {
+  color: var(--muted);
+  font-size: 11px;
+}
+.typing-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #60a5fa;
+  animation: typingBounce 1.2s infinite ease-in-out;
+}
+.typing-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.typing-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+@keyframes avatarGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(59, 130, 246, 0.4);
+  }
+}
+@keyframes typingAppear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
