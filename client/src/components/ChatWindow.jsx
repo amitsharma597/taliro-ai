@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { Sparkles, Menu } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Sparkles, Menu, ArrowDown } from "lucide-react";
 import ChatInput from "./ChatInput";
 import Message from "./Message";
 
@@ -11,6 +11,7 @@ function ChatWindow({
   loading,
 }) {
   const bottomRef = useRef(null);
+  const [showScrollButton, setShowScrollButton] = useState(false);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
@@ -18,24 +19,17 @@ function ChatWindow({
     });
   }, [messages, loading]);
 
-  const suggestions = [
-    {
-      title: "Write some code",
-      description: "Help me build something with JavaScript.",
-    },
-    {
-      title: "Explain a concept",
-      description: "Break down a difficult topic simply.",
-    },
-    {
-      title: "Generate ideas",
-      description: "Help me brainstorm creative ideas.",
-    },
-    {
-      title: "Improve my writing",
-      description: "Make my writing clearer and better.",
-    },
-  ];
+  const handleScroll = (event) => {
+    const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+
+    setShowScrollButton(scrollHeight - scrollTop - clientHeight > 150);
+  };
+
+  const scrollToBottom = () => {
+    bottomRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  };
 
   return (
     <main className="chat-window">
@@ -55,7 +49,7 @@ function ChatWindow({
         <span className="model-badge">AI Assistant</span>
       </header>
 
-      <section className="chat-content">
+      <section className="chat-content" onScroll={handleScroll}>
         {messages.length === 0 ? (
           <div className="welcome-screen">
             <div className="welcome-icon">
@@ -71,22 +65,6 @@ function ChatWindow({
               <br />
               and turn ideas into reality.
             </p>
-
-            <div className="suggestions">
-              {suggestions.map((item) => (
-                <button
-                  className="suggestion-card"
-                  key={item.title}
-                  onClick={() =>
-                    onSendMessage(item.title + ": " + item.description)
-                  }
-                  disabled={loading}
-                >
-                  <h4>{item.title}</h4>
-                  <p>{item.description}</p>
-                </button>
-              ))}
-            </div>
           </div>
         ) : (
           <div className="messages">
@@ -101,10 +79,15 @@ function ChatWindow({
 
             {loading && (
               <div className="typing-indicator">
-                <div className="typing-avatar">T</div>
+                <div className="typing-avatar">
+                  <Sparkles size={17} />
+                </div>
 
-                <div className="typing-content">
-                  <span className="typing-text">Taliro is thinking...</span>
+                <div className="typing-card">
+                  <div className="typing-info">
+                    <span className="typing-title">Taliro</span>
+                    <span className="typing-status">Generating response</span>
+                  </div>
 
                   <div className="typing-dots">
                     <span></span>
@@ -119,6 +102,17 @@ function ChatWindow({
           </div>
         )}
       </section>
+
+      {showScrollButton && messages.length > 0 && (
+        <button
+          className="scroll-bottom-button"
+          onClick={scrollToBottom}
+          aria-label="Scroll to bottom"
+          title="Scroll to bottom"
+        >
+          <ArrowDown size={19} />
+        </button>
+      )}
 
       <ChatInput onSendMessage={onSendMessage} loading={loading} />
     </main>

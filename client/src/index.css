@@ -782,3 +782,26 @@ button {
     transform: translateY(0);
   }
 }
+.chat-window {
+  position: relative;
+}
+.scroll-bottom-button {
+  position: absolute;
+  bottom: 130px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: 50%;
+  background: #161b27;
+  color: #60a5fa;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+  transition: all 0.2s ease;
+  z-index: 10;
+}
