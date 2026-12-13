@@ -5,33 +5,39 @@ export const checkServerHealth = async () => {
     const response = await fetch(`${API_URL}/api/health`);
 
     if (!response.ok) {
-      throw new Error("Backend connection failed");
+      throw new Error("Server health check failed");
     }
 
     return await response.json();
   } catch (error) {
-    console.error("API Error:", error.message);
+    console.error("Health Check Error:", error.message);
     throw error;
   }
 };
 
-export const sendChatMessage = async (message) => {
+export const sendChatMessage = async (message, conversationId = null) => {
   try {
     const response = await fetch(`${API_URL}/api/chat`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({
+        message,
+        conversationId,
+      }),
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.message || "Failed to get AI response");
+      throw new Error(data.message || "Unable to send message");
     }
 
-    return data.reply;
+    return {
+      reply: data.reply,
+      conversationId: data.conversationId,
+    };
   } catch (error) {
     console.error("Chat API Error:", error.message);
     throw error;

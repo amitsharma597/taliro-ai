@@ -6,6 +6,7 @@ import "./index.css";
 
 function App() {
   const [messages, setMessages] = useState([]);
+  const [conversationId, setConversationId] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(false);
 
@@ -24,6 +25,7 @@ function App() {
 
   const handleNewChat = () => {
     setMessages([]);
+    setConversationId(null);
     setSidebarOpen(true);
   };
 
@@ -40,16 +42,22 @@ function App() {
       content: text,
       timestamp: new Date().toISOString(),
     };
+
     setMessages((prev) => [...prev, userMessage]);
     setLoading(true);
 
     try {
-      const reply = await sendChatMessage(text);
+      const data = await sendChatMessage(text, conversationId);
+
+      // Store conversation ID returned by backend
+      if (!conversationId) {
+        setConversationId(data.conversationId);
+      }
 
       const assistantMessage = {
         id: Date.now() + 1,
         role: "assistant",
-        content: reply,
+        content: data.reply,
         timestamp: new Date().toISOString(),
       };
 
@@ -61,6 +69,7 @@ function App() {
         content: "Sorry, something went wrong. Please try again.",
         timestamp: new Date().toISOString(),
       };
+
       setMessages((prev) => [...prev, errorMessage]);
       console.error("Failed to send message:", error.message);
     } finally {
@@ -82,16 +91,21 @@ function App() {
       .reverse()
       .find((message) => message.role === "user");
 
-    if (!previousUserMessage) return;
+    if (!previousUserMessage || !conversationId) return;
 
     setLoading(true);
 
     try {
-      const reply = await sendChatMessage(previousUserMessage.content);
+      const data = await sendChatMessage(
+        previousUserMessage.content,
+        conversationId,
+      );
 
       setMessages((prev) =>
         prev.map((message) =>
-          message.id === messageId ? { ...message, content: reply } : message,
+          message.id === messageId
+            ? { ...message, content: data.reply }
+            : message,
         ),
       );
     } catch (error) {
