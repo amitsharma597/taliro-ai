@@ -1,38 +1,82 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
-import { checkServerHealth, sendChatMessage } from "./services/api";
+import {
+  checkServerHealth,
+  sendChatMessage,
+  regenerateChatMessage,
+  getConversations,
+  getConversation,
+} from "./services/api";
 import "./index.css";
 
 function App() {
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
+  const [conversations, setConversations] = useState([]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  // Fetch all conversations
+  const fetchConversations = useCallback(async () => {
+    try {
+      const data = await getConversations();
+      setConversations(data);
+    } catch (error) {
+      console.error("Failed to fetch conversations:", error.message);
+    }
+  }, []);
+
+  // Connect backend and fetch history
   useEffect(() => {
     const connectBackend = async () => {
       try {
         const data = await checkServerHealth();
         console.log(data.message);
+
+        await fetchConversations();
       } catch (error) {
         console.log(error);
       }
     };
 
     connectBackend();
-  }, []);
+  }, [fetchConversations]);
 
+  // Start new chat
   const handleNewChat = () => {
     setMessages([]);
     setConversationId(null);
     setSidebarOpen(true);
   };
 
+  // Select existing conversation
+  const handleSelectConversation = async (id) => {
+    try {
+      const conversation = await getConversation(id);
+
+      setConversationId(conversation._id);
+
+      setMessages(
+        conversation.messages.map((message) => ({
+          id: message._id,
+          role: message.role,
+          content: message.content,
+          timestamp: message.timestamp,
+        })),
+      );
+
+      setSidebarOpen(false);
+    } catch (error) {
+      console.error("Failed to load conversation:", error.message);
+    }
+  };
+
   const toggleSidebar = () => {
     setSidebarOpen((prev) => !prev);
   };
 
+  // Send new message
   const handleSendMessage = async (text) => {
     if (!text.trim() || loading) return;
 
@@ -49,7 +93,6 @@ function App() {
     try {
       const data = await sendChatMessage(text, conversationId);
 
-      // Store conversation ID returned by backend
       if (!conversationId) {
         setConversationId(data.conversationId);
       }
@@ -62,6 +105,9 @@ function App() {
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
+
+      // Refresh sidebar history
+      await fetchConversations();
     } catch (error) {
       const errorMessage = {
         id: Date.now() + 1,
@@ -77,6 +123,7 @@ function App() {
     }
   };
 
+  // Regenerate AI response
   const handleRegenerate = async (messageId) => {
     if (loading) return;
 
@@ -96,18 +143,18 @@ function App() {
     setLoading(true);
 
     try {
-      const data = await sendChatMessage(
-        previousUserMessage.content,
+      const reply = await regenerateChatMessage(
         conversationId,
+        previousUserMessage.content,
       );
 
       setMessages((prev) =>
         prev.map((message) =>
-          message.id === messageId
-            ? { ...message, content: data.reply }
-            : message,
+          message.id === messageId ? { ...message, content: reply } : message,
         ),
       );
+
+      await fetchConversations();
     } catch (error) {
       console.error("Failed to regenerate response:", error.message);
     } finally {
@@ -121,6 +168,9 @@ function App() {
         isOpen={sidebarOpen}
         onNewChat={handleNewChat}
         onClose={() => setSidebarOpen(false)}
+        conversations={conversations}
+        activeConversationId={conversationId}
+        onSelectConversation={handleSelectConversation}
       />
 
       <ChatWindow

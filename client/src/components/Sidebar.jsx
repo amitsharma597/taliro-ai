@@ -1,6 +1,13 @@
 import { Plus, PanelLeftClose, MessageSquare, Settings } from "lucide-react";
 
-function Sidebar({ isOpen, onNewChat, onClose }) {
+function Sidebar({
+  isOpen,
+  onNewChat,
+  onClose,
+  conversations,
+  activeConversationId,
+  onSelectConversation,
+}) {
   return (
     <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-header">
@@ -24,12 +31,23 @@ function Sidebar({ isOpen, onNewChat, onClose }) {
 
       <p className="sidebar-label">Recent Chats</p>
 
-      <div className="history-item">
-        <MessageSquare
-          size={14}
-          style={{ display: "inline", marginRight: "9px" }}
-        />
-        Welcome to Taliro
+      <div className="history-list">
+        {conversations.length > 0 ? (
+          conversations.map((conversation) => (
+            <div
+              key={conversation._id}
+              className={`history-item ${
+                activeConversationId === conversation._id ? "active" : ""
+              }`}
+              onClick={() => onSelectConversation(conversation._id)}
+            >
+              <MessageSquare size={14} />
+              <span>{conversation.title}</span>
+            </div>
+          ))
+        ) : (
+          <p className="empty-history">No conversations yet</p>
+        )}
       </div>
 
       <div className="sidebar-footer">

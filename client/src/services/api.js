@@ -43,3 +43,63 @@ export const sendChatMessage = async (message, conversationId = null) => {
     throw error;
   }
 };
+export const regenerateChatMessage = async (conversationId, userMessage) => {
+  try {
+    const response = await fetch(`${API_URL}/api/chat/regenerate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        conversationId,
+        userMessage,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to regenerate response");
+    }
+
+    return data.reply;
+  } catch (error) {
+    console.error("Regenerate API Error:", error.message);
+    throw error;
+  }
+};
+// Get all conversations
+export const getConversations = async () => {
+  try {
+    const response = await fetch(`${API_URL}/api/chat`);
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to fetch conversations");
+    }
+
+    return data.conversations;
+  } catch (error) {
+    console.error("Fetch Conversations Error:", error.message);
+    throw error;
+  }
+};
+
+// Get single conversation
+export const getConversation = async (conversationId) => {
+  try {
+    const response = await fetch(`${API_URL}/api/chat/${conversationId}`);
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to fetch conversation");
+    }
+
+    return data.conversation;
+  } catch (error) {
+    console.error("Fetch Conversation Error:", error.message);
+    throw error;
+  }
+};
