@@ -103,3 +103,22 @@ export const getConversation = async (conversationId) => {
     throw error;
   }
 };
+// Delete conversation
+export const deleteConversation = async (conversationId) => {
+  try {
+    const response = await fetch(`${API_URL}/api/chat/${conversationId}`, {
+      method: "DELETE",
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to delete conversation");
+    }
+
+    return data;
+  } catch (error) {
+    console.error("Delete Conversation Error:", error.message);
+    throw error;
+  }
+};

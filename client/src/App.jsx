@@ -7,6 +7,7 @@ import {
   regenerateChatMessage,
   getConversations,
   getConversation,
+  deleteConversation,
 } from "./services/api";
 import "./index.css";
 
@@ -69,6 +70,29 @@ function App() {
       setSidebarOpen(false);
     } catch (error) {
       console.error("Failed to load conversation:", error.message);
+    }
+  };
+  // Delete conversation
+  const handleDeleteConversation = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this conversation?",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await deleteConversation(id);
+
+      setConversations((prev) =>
+        prev.filter((conversation) => conversation._id !== id),
+      );
+
+      if (conversationId === id) {
+        setMessages([]);
+        setConversationId(null);
+      }
+    } catch (error) {
+      console.error("Failed to delete conversation:", error.message);
     }
   };
 
@@ -171,8 +195,8 @@ function App() {
         conversations={conversations}
         activeConversationId={conversationId}
         onSelectConversation={handleSelectConversation}
+        onDeleteConversation={handleDeleteConversation}
       />
-
       <ChatWindow
         messages={messages}
         onSendMessage={handleSendMessage}

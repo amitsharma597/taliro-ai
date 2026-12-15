@@ -201,5 +201,41 @@ router.get("/:id", async (req, res) => {
     });
   }
 });
+// DELETE - Conversation
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Validate conversation ID
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid conversation ID",
+      });
+    }
+
+    // Delete conversation
+    const conversation = await Conversation.findByIdAndDelete(id);
+
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Conversation deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete Conversation Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to delete conversation",
+    });
+  }
+});
 
 module.exports = router;

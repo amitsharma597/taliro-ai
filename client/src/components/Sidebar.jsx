@@ -1,4 +1,10 @@
-import { Plus, PanelLeftClose, MessageSquare, Settings } from "lucide-react";
+import {
+  Plus,
+  PanelLeftClose,
+  MessageSquare,
+  Settings,
+  Trash2,
+} from "lucide-react";
 
 function Sidebar({
   isOpen,
@@ -7,7 +13,13 @@ function Sidebar({
   conversations,
   activeConversationId,
   onSelectConversation,
+  onDeleteConversation,
 }) {
+  const handleDelete = (e, id) => {
+    e.stopPropagation();
+    onDeleteConversation(id);
+  };
+
   return (
     <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
       <div className="sidebar-header">
@@ -42,7 +54,17 @@ function Sidebar({
               onClick={() => onSelectConversation(conversation._id)}
             >
               <MessageSquare size={14} />
+
               <span>{conversation.title}</span>
+
+              <button
+                className="delete-chat-button"
+                onClick={(e) => handleDelete(e, conversation._id)}
+                aria-label="Delete conversation"
+                title="Delete conversation"
+              >
+                <Trash2 size={15} />
+              </button>
             </div>
           ))
         ) : (

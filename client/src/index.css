@@ -805,3 +805,46 @@ button {
   transition: all 0.2s ease;
   z-index: 10;
 }
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.history-item span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.delete-chat-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #71717a;
+  opacity: 0;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+.history-item:hover .delete-chat-button {
+  opacity: 1;
+}
+.delete-chat-button:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+.empty-history {
+  color: #71717a;
+  font-size: 13px;
+  padding: 10px;
+}
