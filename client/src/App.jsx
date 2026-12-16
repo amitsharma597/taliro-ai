@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
+import Navbar from "./components/Navbar";
 import {
   checkServerHealth,
   sendChatMessage,
@@ -188,22 +189,25 @@ function App() {
 
   return (
     <div className="app">
-      <Sidebar
-        isOpen={sidebarOpen}
-        onNewChat={handleNewChat}
-        onClose={() => setSidebarOpen(false)}
-        conversations={conversations}
-        activeConversationId={conversationId}
-        onSelectConversation={handleSelectConversation}
-        onDeleteConversation={handleDeleteConversation}
-      />
-      <ChatWindow
-        messages={messages}
-        onSendMessage={handleSendMessage}
-        onRegenerate={handleRegenerate}
-        toggleSidebar={toggleSidebar}
-        loading={loading}
-      />
+      <Navbar toggleSidebar={toggleSidebar} />
+
+      <div className="app-body">
+        <Sidebar
+          isOpen={sidebarOpen}
+          onNewChat={handleNewChat}
+          conversations={conversations}
+          activeConversationId={conversationId}
+          onSelectConversation={handleSelectConversation}
+          onDeleteConversation={handleDeleteConversation}
+        />
+
+        <ChatWindow
+          messages={messages}
+          onSendMessage={handleSendMessage}
+          onRegenerate={handleRegenerate}
+          loading={loading}
+        />
+      </div>
     </div>
   );
 }

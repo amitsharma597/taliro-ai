@@ -1,15 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles, Menu, ArrowDown } from "lucide-react";
+import { Sparkles, ArrowDown } from "lucide-react";
 import ChatInput from "./ChatInput";
 import Message from "./Message";
 
-function ChatWindow({
-  messages,
-  onSendMessage,
-  onRegenerate,
-  toggleSidebar,
-  loading,
-}) {
+function ChatWindow({ messages, onSendMessage, onRegenerate, loading }) {
   const bottomRef = useRef(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
 
@@ -33,22 +27,6 @@ function ChatWindow({
 
   return (
     <main className="chat-window">
-      <header className="chat-header">
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <button
-            className="icon-button"
-            onClick={toggleSidebar}
-            aria-label="Toggle sidebar"
-          >
-            <Menu size={19} />
-          </button>
-
-          <h3>New Conversation</h3>
-        </div>
-
-        <span className="model-badge">AI Assistant</span>
-      </header>
-
       <section className="chat-content" onScroll={handleScroll}>
         {messages.length === 0 ? (
           <div className="welcome-screen">

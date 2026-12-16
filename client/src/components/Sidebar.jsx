@@ -1,15 +1,8 @@
-import {
-  Plus,
-  PanelLeftClose,
-  MessageSquare,
-  Settings,
-  Trash2,
-} from "lucide-react";
+import { Plus, MessageSquare, Settings, Trash2 } from "lucide-react";
 
 function Sidebar({
   isOpen,
   onNewChat,
-  onClose,
   conversations,
   activeConversationId,
   onSelectConversation,
@@ -22,20 +15,6 @@ function Sidebar({
 
   return (
     <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
-      <div className="sidebar-header">
-        <h2 className="logo">
-          Taliro<span>.</span>
-        </h2>
-
-        <button
-          className="icon-button"
-          onClick={onClose}
-          aria-label="Close sidebar"
-        >
-          <PanelLeftClose size={18} />
-        </button>
-      </div>
-
       <button className="new-chat-button" onClick={onNewChat}>
         <Plus size={17} />
         New Chat

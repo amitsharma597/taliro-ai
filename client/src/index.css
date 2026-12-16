@@ -848,3 +848,63 @@ button {
   font-size: 13px;
   padding: 10px;
 }
+/* APP LAYOUT */
+.app {
+  flex-direction: column;
+}
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* NAVBAR */
+.app-navbar {
+  height: 70px;
+  flex-shrink: 0;
+  padding: 0 30px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.09);
+  background: rgba(8, 10, 16, 0.85);
+  backdrop-filter: blur(15px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 20;
+}
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.navbar-left h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* SIDEBAR */
+.sidebar {
+  height: 100%;
+}
+.sidebar-header {
+  margin-bottom: 35px;
+}
+
+/* CHAT WINDOW */
+.chat-window {
+  height: 100%;
+}
+.chat-content {
+  flex: 1;
+}
+
+/* RESPONSIVE NAVBAR */
+@media (max-width: 768px) {
+  .app-navbar {
+    padding: 0 16px;
+  }
+  .sidebar {
+    top: 70px;
+    height: calc(100% - 70px);
+  }
+}
