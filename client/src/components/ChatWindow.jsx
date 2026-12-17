@@ -30,18 +30,29 @@ function ChatWindow({ messages, onSendMessage, onRegenerate, loading }) {
       <section className="chat-content" onScroll={handleScroll}>
         {messages.length === 0 ? (
           <div className="welcome-screen">
-            <div className="welcome-icon">
-              <Sparkles size={27} />
+            <div className="welcome-pill">
+              <span className="welcome-pill-dot" aria-hidden="true" />
+              <span>Taliro AI • Instant Intelligence</span>
+            </div>
+
+            <div className="welcome-orb-stage" aria-hidden="true">
+              <div className="welcome-orb-glow" />
+              <div className="welcome-orb-ring welcome-orb-ring-outer" />
+              <div className="welcome-orb-ring welcome-orb-ring-inner" />
+              <div className="welcome-icon">
+                <Sparkles size={28} />
+              </div>
             </div>
 
             <h1>
-              What can I help you <span>with?</span>
+              Smart Help,
+              <br />
+              Instantly for <span>You.</span>
             </h1>
 
-            <p>
-              Welcome to Taliro. Your space to think, explore,
-              <br />
-              and turn ideas into reality.
+            <p className="welcome-tagline">
+              Explore ideas, solve problems, and get clear answers in seconds
+              <span> — smart, fast, and built to think with you.</span>
             </p>
           </div>
         ) : (

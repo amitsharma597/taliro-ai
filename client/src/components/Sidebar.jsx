@@ -60,7 +60,7 @@ function Sidebar({
             <p>Free Plan</p>
           </div>
 
-          <Settings size={17} color="#71717a" />
+          <Settings size={17} className="profile-settings-icon" />
         </div>
       </div>
     </aside>

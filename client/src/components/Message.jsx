@@ -75,6 +75,7 @@ function Message({ message, onRegenerate, loading }) {
       console.error("Failed to copy response:", error);
     }
   };
+
   const formattedTime = message.timestamp
     ? new Date(message.timestamp).toLocaleTimeString([], {
         hour: "2-digit",
@@ -83,16 +84,22 @@ function Message({ message, onRegenerate, loading }) {
     : "";
 
   return (
-    <div className="message">
-      <div className="message-avatar">{isUser ? "A" : "T"}</div>
+    <div className={`message ${isUser ? "message-user" : "message-assistant"}`}>
+      <div
+        className={`message-avatar ${
+          isUser ? "avatar-user" : "avatar-assistant"
+        }`}
+      >
+        {isUser ? "A" : "T"}
+      </div>
 
       <div className="message-body">
         <h4>{isUser ? "You" : "Taliro"}</h4>
 
-        {isUser ? (
-          <p>{message.content}</p>
-        ) : (
-          <>
+        <div className="message-bubble">
+          {isUser ? (
+            <p>{message.content}</p>
+          ) : (
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
@@ -102,29 +109,32 @@ function Message({ message, onRegenerate, loading }) {
             >
               {message.content}
             </ReactMarkdown>
+          )}
+        </div>
 
-            <div className="response-actions">
-              <button
-                className="response-copy-button"
-                onClick={handleCopyResponse}
-                aria-label="Copy AI response"
-              >
-                {copied ? <Check size={15} /> : <Copy size={15} />}
-                {copied ? "Copied" : "Copy response"}
-              </button>
+        {!isUser && (
+          <div className="response-actions">
+            <button
+              className="response-copy-button"
+              onClick={handleCopyResponse}
+              aria-label="Copy AI response"
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? "Copied" : "Copy response"}
+            </button>
 
-              <button
-                className="response-copy-button"
-                onClick={() => onRegenerate(message.id)}
-                disabled={loading}
-                aria-label="Regenerate response"
-              >
-                <RotateCw size={15} />
-                Regenerate
-              </button>
-              <span className="message-time">{formattedTime}</span>
-            </div>
-          </>
+            <button
+              className="response-copy-button"
+              onClick={() => onRegenerate(message.id)}
+              disabled={loading}
+              aria-label="Regenerate response"
+            >
+              <RotateCw size={14} />
+              Regenerate
+            </button>
+
+            <span className="message-time">{formattedTime}</span>
+          </div>
         )}
       </div>
     </div>
