@@ -1,23 +1,153 @@
-import { useState } from "react";
-import { ArrowUp, LoaderCircle } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { ArrowUp, LoaderCircle, Mic, MicOff } from "lucide-react";
 
 function ChatInput({ onSendMessage, loading }) {
   const [input, setInput] = useState("");
+  const [listening, setListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState("");
+  const [language, setLanguage] = useState("en-IN");
+  const [voiceError, setVoiceError] = useState("");
+
+  const recognitionRef = useRef(null);
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const browserSupportsSpeech = Boolean(SpeechRecognition);
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
     if (!input.trim() || loading) return;
 
-    onSendMessage(input);
+    if (listening) {
+      recognitionRef.current?.stop();
+    }
+
+    onSendMessage(input.trim());
     setInput("");
+    setInterimTranscript("");
+    setVoiceError("");
   };
+
+  const startListening = () => {
+    if (!browserSupportsSpeech) {
+      setVoiceError("Speech recognition is not supported in this browser.");
+      return;
+    }
+
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    try {
+      setVoiceError("");
+      setInterimTranscript("");
+
+      const recognition = new SpeechRecognition();
+
+      recognition.lang = language;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        setListening(true);
+        setVoiceError("");
+      };
+
+      recognition.onresult = (event) => {
+        let finalText = "";
+        let interimText = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+
+          if (event.results[i].isFinal) {
+            finalText += transcript;
+          } else {
+            interimText += transcript;
+          }
+        }
+
+        if (finalText) {
+          setInput((prev) => {
+            const separator = prev && !prev.endsWith(" ") ? " " : "";
+            return prev + separator + finalText;
+          });
+        }
+
+        setInterimTranscript(interimText);
+      };
+
+      recognition.onerror = (event) => {
+        console.error("Speech recognition error:", event.error);
+
+        if (event.error === "not-allowed") {
+          setVoiceError("Please allow microphone access in your browser.");
+        } else if (event.error === "no-speech") {
+          setVoiceError("No speech detected. Please try again.");
+        } else if (event.error === "network") {
+          setVoiceError("Network error. Please check your connection.");
+        } else if (event.error !== "aborted") {
+          setVoiceError("Voice recognition failed. Please try again.");
+        }
+      };
+
+      recognition.onend = () => {
+        setListening(false);
+        setInterimTranscript("");
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (error) {
+      console.error("Failed to start voice recognition:", error);
+      setListening(false);
+      setVoiceError("Unable to start microphone. Please try again.");
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
 
   return (
     <div className="input-area">
+      <div className="input-toolbar">
+        <span className="voice-hint">
+          {listening ? (
+            <>
+              <span className="recording-dot"></span>
+              Listening...
+            </>
+          ) : (
+            "Ask anything, or use your voice"
+          )}
+        </span>
+
+        <select
+          className="voice-language"
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+          disabled={listening}
+          aria-label="Voice recognition language"
+        >
+          <option value="en-IN">English</option>
+          <option value="hi-IN">Hindi</option>
+        </select>
+      </div>
+
       <form className="chat-form" onSubmit={handleSubmit}>
         <textarea
-          placeholder={loading ? "Taliro is thinking..." : "Message Taliro..."}
+          placeholder={
+            listening ? "Listening to your voice..." : "Message Taliro..."
+          }
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -29,6 +159,23 @@ function ChatInput({ onSendMessage, loading }) {
           rows={1}
           disabled={loading}
         />
+
+        <button
+          type="button"
+          className={`voice-button ${listening ? "listening" : ""}`}
+          onClick={startListening}
+          disabled={loading || !browserSupportsSpeech}
+          aria-label={listening ? "Stop recording" : "Start voice input"}
+          title={
+            !browserSupportsSpeech
+              ? "Voice recognition is not supported"
+              : listening
+                ? "Stop recording"
+                : "Speak to Taliro"
+          }
+        >
+          {listening ? <MicOff size={19} /> : <Mic size={19} />}
+        </button>
 
         <button
           type="submit"
@@ -43,6 +190,12 @@ function ChatInput({ onSendMessage, loading }) {
           )}
         </button>
       </form>
+
+      {interimTranscript && (
+        <p className="interim-transcript">{interimTranscript}</p>
+      )}
+
+      {voiceError && <p className="voice-error">{voiceError}</p>}
 
       <p className="disclaimer">
         Taliro AI can make mistakes. Check important information.
