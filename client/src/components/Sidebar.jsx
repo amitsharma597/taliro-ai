@@ -32,7 +32,7 @@ function Sidebar({
               }`}
               onClick={() => onSelectConversation(conversation._id)}
             >
-              <MessageSquare size={14} />
+              <MessageSquare size={14} className="history-icon" />
 
               <span>{conversation.title}</span>
 
@@ -40,9 +40,8 @@ function Sidebar({
                 className="delete-chat-button"
                 onClick={(e) => handleDelete(e, conversation._id)}
                 aria-label="Delete conversation"
-                title="Delete conversation"
               >
-                <Trash2 size={15} />
+                <Trash2 size={14} />
               </button>
             </div>
           ))

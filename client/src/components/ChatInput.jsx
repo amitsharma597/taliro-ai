@@ -9,11 +9,21 @@ function ChatInput({ onSendMessage, loading }) {
   const [voiceError, setVoiceError] = useState("");
 
   const recognitionRef = useRef(null);
+  const textareaRef = useRef(null);
 
   const SpeechRecognition =
     window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const browserSupportsSpeech = Boolean(SpeechRecognition);
+
+  // Auto-expand textarea up to 140px
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 140)}px`;
+  }, [input]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -117,34 +127,28 @@ function ChatInput({ onSendMessage, loading }) {
     };
   }, []);
 
+  const showStatus = listening || interimTranscript || voiceError;
+
   return (
     <div className="input-area">
-      <div className="input-toolbar">
-        <span className="voice-hint">
-          {listening ? (
-            <>
+      {showStatus && (
+        <div className="input-status">
+          {listening && (
+            <span className="voice-hint">
               <span className="recording-dot"></span>
               Listening...
-            </>
-          ) : (
-            "Ask anything, or use your voice"
+            </span>
           )}
-        </span>
-
-        <select
-          className="voice-language"
-          value={language}
-          onChange={(e) => setLanguage(e.target.value)}
-          disabled={listening}
-          aria-label="Voice recognition language"
-        >
-          <option value="en-IN">English</option>
-          <option value="hi-IN">Hindi</option>
-        </select>
-      </div>
+          {interimTranscript && (
+            <p className="interim-transcript">{interimTranscript}</p>
+          )}
+          {voiceError && <p className="voice-error">{voiceError}</p>}
+        </div>
+      )}
 
       <form className="chat-form" onSubmit={handleSubmit}>
         <textarea
+          ref={textareaRef}
           placeholder={
             listening ? "Listening to your voice..." : "Message Taliro..."
           }
@@ -160,42 +164,42 @@ function ChatInput({ onSendMessage, loading }) {
           disabled={loading}
         />
 
-        <button
-          type="button"
-          className={`voice-button ${listening ? "listening" : ""}`}
-          onClick={startListening}
-          disabled={loading || !browserSupportsSpeech}
-          aria-label={listening ? "Stop recording" : "Start voice input"}
-          title={
-            !browserSupportsSpeech
-              ? "Voice recognition is not supported"
-              : listening
-                ? "Stop recording"
-                : "Speak to Taliro"
-          }
-        >
-          {listening ? <MicOff size={19} /> : <Mic size={19} />}
-        </button>
+        <div className="input-controls">
+          <select
+            className="voice-language"
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            disabled={listening || loading}
+            aria-label="Voice recognition language"
+          >
+            <option value="en-IN">English</option>
+            <option value="hi-IN">Hindi</option>
+          </select>
 
-        <button
-          type="submit"
-          className="send-button"
-          disabled={!input.trim() || loading}
-          aria-label="Send message"
-        >
-          {loading ? (
-            <LoaderCircle size={19} className="spin" />
-          ) : (
-            <ArrowUp size={19} />
-          )}
-        </button>
+          <button
+            type="button"
+            className={`voice-button ${listening ? "listening" : ""}`}
+            onClick={startListening}
+            disabled={loading || !browserSupportsSpeech}
+            aria-label={listening ? "Stop recording" : "Start voice input"}
+          >
+            {listening ? <MicOff size={17} /> : <Mic size={17} />}
+          </button>
+
+          <button
+            type="submit"
+            className="send-button"
+            disabled={!input.trim() || loading}
+            aria-label="Send message"
+          >
+            {loading ? (
+              <LoaderCircle size={17} className="spin" />
+            ) : (
+              <ArrowUp size={17} />
+            )}
+          </button>
+        </div>
       </form>
-
-      {interimTranscript && (
-        <p className="interim-transcript">{interimTranscript}</p>
-      )}
-
-      {voiceError && <p className="voice-error">{voiceError}</p>}
 
       <p className="disclaimer">
         Taliro AI can make mistakes. Check important information.
