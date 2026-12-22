@@ -1,15 +1,24 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { Copy, Check, RotateCw, Volume2, Square } from "lucide-react";
 
+const CODE_STYLE = {
+  margin: 0,
+  padding: "16px",
+  background: "transparent",
+  fontSize: "13px",
+  lineHeight: "1.6",
+};
+
 function CodeBlock({ className, children, ...props }) {
   const [copied, setCopied] = useState(false);
 
   const match = /language-(\w+)/.exec(className || "");
   const language = match ? match[1] : "code";
+  const highlighterLanguage = match ? match[1] : "text";
   const code = String(children).replace(/\n$/, "");
   const isBlock = Boolean(match) || code.includes("\n");
 
@@ -44,16 +53,10 @@ function CodeBlock({ className, children, ...props }) {
       </div>
 
       <SyntaxHighlighter
-        language={match ? match[1] : "text"}
+        language={highlighterLanguage}
         style={vscDarkPlus}
         PreTag="div"
-        customStyle={{
-          margin: 0,
-          padding: "16px",
-          background: "transparent",
-          fontSize: "13px",
-          lineHeight: "1.6",
-        }}
+        customStyle={CODE_STYLE}
       >
         {code}
       </SyntaxHighlighter>
@@ -97,7 +100,7 @@ function Message({ message, onRegenerate, loading }) {
 
     // Remove basic Markdown formatting
     const plainText = message.content
-      .replace(/```[\s\S]*?```/g, "Code block omitted.")
+      .replace(/`{3}[\s\S]*?`{3}/g, "Code block omitted.")
       .replace(/`([^`]+)`/g, "$1")
       .replace(/!\[.*?\]\(.*?\)/g, "")
       .replace(/\[([^\]]+)\]\(.*?\)/g, "$1")
@@ -109,8 +112,9 @@ function Message({ message, onRegenerate, loading }) {
       .replace(/\n{2,}/g, ". ");
 
     const utterance = new SpeechSynthesisUtterance(plainText);
+    const hasHindi = /[\u0900-\u097F]/.test(plainText);
 
-    utterance.lang = "en-IN";
+    utterance.lang = hasHindi ? "hi-IN" : "en-IN";
     utterance.rate = 1;
     utterance.pitch = 1;
     utterance.volume = 1;
@@ -137,6 +141,14 @@ function Message({ message, onRegenerate, loading }) {
         minute: "2-digit",
       })
     : "";
+
+  useEffect(() => {
+    return () => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   return (
     <div className={`message ${isUser ? "message-user" : "message-assistant"}`}>
@@ -187,15 +199,17 @@ function Message({ message, onRegenerate, loading }) {
               {isSpeaking ? "Stop" : "Listen"}
             </button>
 
-            <button
-              className="response-copy-button"
-              onClick={() => onRegenerate(message.id)}
-              disabled={loading}
-              aria-label="Regenerate response"
-            >
-              <RotateCw size={14} />
-              Regenerate
-            </button>
+            {!message.isError && (
+              <button
+                className="response-copy-button"
+                onClick={() => onRegenerate(message.id)}
+                disabled={loading}
+                aria-label="Regenerate response"
+              >
+                <RotateCw size={14} />
+                Regenerate
+              </button>
+            )}
 
             <span className="message-time">{formattedTime}</span>
           </div>

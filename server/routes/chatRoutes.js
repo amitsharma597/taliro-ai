@@ -5,6 +5,13 @@ const router = express.Router();
 const getGemini = require("../config/gemini");
 const Conversation = require("../models/Conversation");
 
+// Helper: convert MongoDB messages into Gemini's expected format
+const formatHistory = (messages, limit = 20) =>
+  messages.slice(-limit).map((msg) => ({
+    role: msg.role === "assistant" ? "model" : "user",
+    parts: [{ text: msg.content }],
+  }));
+
 // POST - Send chat message
 router.post("/", async (req, res) => {
   try {
@@ -51,10 +58,10 @@ router.post("/", async (req, res) => {
 
     const response = await ai.models.generateContent({
       model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-      contents: message,
+      contents: formatHistory(conversation.messages),
     });
 
-    const aiReply = response.text;
+    const aiReply = response.text || "I couldn't generate a response for that.";
 
     conversation.messages.push({
       role: "assistant",
@@ -63,10 +70,17 @@ router.post("/", async (req, res) => {
 
     await conversation.save();
 
+    const savedUserMsg =
+      conversation.messages[conversation.messages.length - 2];
+    const savedAssistantMsg =
+      conversation.messages[conversation.messages.length - 1];
+
     res.json({
       success: true,
       reply: aiReply,
       conversationId: conversation._id,
+      userMessageId: savedUserMsg._id,
+      assistantMessageId: savedAssistantMsg._id,
     });
   } catch (error) {
     console.error("Chat API Error:", error.message);
@@ -78,15 +92,18 @@ router.post("/", async (req, res) => {
   }
 });
 
-// POST - Regenerate AI response
+// POST - Regenerate specific AI response
 router.post("/regenerate", async (req, res) => {
   try {
-    const { conversationId, userMessage } = req.body;
+    const { conversationId, messageId } = req.body;
 
-    if (!mongoose.Types.ObjectId.isValid(conversationId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(conversationId) ||
+      !mongoose.Types.ObjectId.isValid(messageId)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid conversation ID",
+        message: "Invalid conversation or message ID",
       });
     }
 
@@ -99,14 +116,24 @@ router.post("/regenerate", async (req, res) => {
       });
     }
 
-    const userMessageIndex = conversation.messages
-      .map((msg) => msg.role)
-      .lastIndexOf("user");
+    const assistantIndex = conversation.messages.findIndex(
+      (msg) => msg._id.toString() === messageId && msg.role === "assistant",
+    );
 
-    if (userMessageIndex === -1) {
+    if (assistantIndex === -1) {
       return res.status(404).json({
         success: false,
-        message: "User message not found",
+        message: "Assistant message not found",
+      });
+    }
+
+    // Use only the messages up to the reply being regenerated
+    const contextMessages = conversation.messages.slice(0, assistantIndex);
+
+    if (contextMessages.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "No preceding prompt found",
       });
     }
 
@@ -114,22 +141,12 @@ router.post("/regenerate", async (req, res) => {
 
     const response = await ai.models.generateContent({
       model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-      contents: userMessage,
+      contents: formatHistory(contextMessages),
     });
 
-    const aiReply = response.text;
+    const aiReply = response.text || "I couldn't generate a response for that.";
 
-    const assistantMessage = conversation.messages[userMessageIndex + 1];
-
-    if (assistantMessage && assistantMessage.role === "assistant") {
-      assistantMessage.content = aiReply;
-    } else {
-      conversation.messages.push({
-        role: "assistant",
-        content: aiReply,
-      });
-    }
-
+    conversation.messages[assistantIndex].content = aiReply;
     await conversation.save();
 
     res.json({
@@ -145,7 +162,6 @@ router.post("/regenerate", async (req, res) => {
     });
   }
 });
-
 // GET - All conversations
 router.get("/", async (req, res) => {
   try {

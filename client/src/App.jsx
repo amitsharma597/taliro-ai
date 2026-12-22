@@ -105,8 +105,9 @@ function App() {
   const handleSendMessage = async (text) => {
     if (!text.trim() || loading) return;
 
+    const tempUserId = Date.now();
     const userMessage = {
-      id: Date.now(),
+      id: tempUserId,
       role: "user",
       content: text,
       timestamp: new Date().toISOString(),
@@ -123,15 +124,19 @@ function App() {
       }
 
       const assistantMessage = {
-        id: Date.now() + 1,
+        id: data.assistantMessageId,
         role: "assistant",
         content: data.reply,
         timestamp: new Date().toISOString(),
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
+      setMessages((prev) => [
+        ...prev.map((msg) =>
+          msg.id === tempUserId ? { ...msg, id: data.userMessageId } : msg,
+        ),
+        assistantMessage,
+      ]);
 
-      // Refresh sidebar history
       await fetchConversations();
     } catch (error) {
       const errorMessage = {
@@ -139,6 +144,7 @@ function App() {
         role: "assistant",
         content: "Sorry, something went wrong. Please try again.",
         timestamp: new Date().toISOString(),
+        isError: true,
       };
 
       setMessages((prev) => [...prev, errorMessage]);
@@ -150,28 +156,12 @@ function App() {
 
   // Regenerate AI response
   const handleRegenerate = async (messageId) => {
-    if (loading) return;
-
-    const assistantIndex = messages.findIndex(
-      (message) => message.id === messageId,
-    );
-
-    if (assistantIndex === -1) return;
-
-    const previousUserMessage = [...messages]
-      .slice(0, assistantIndex)
-      .reverse()
-      .find((message) => message.role === "user");
-
-    if (!previousUserMessage || !conversationId) return;
+    if (loading || !conversationId) return;
 
     setLoading(true);
 
     try {
-      const reply = await regenerateChatMessage(
-        conversationId,
-        previousUserMessage.content,
-      );
+      const reply = await regenerateChatMessage(conversationId, messageId);
 
       setMessages((prev) =>
         prev.map((message) =>
@@ -186,7 +176,6 @@ function App() {
       setLoading(false);
     }
   };
-
   return (
     <div className="app">
       <Navbar toggleSidebar={toggleSidebar} />

@@ -1,15 +1,19 @@
+let aiInstance = null;
+
 const getGemini = async () => {
+  if (aiInstance) return aiInstance;
+
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("Gemini API key is missing");
   }
 
   const { GoogleGenAI } = await import("@google/genai");
 
-  const ai = new GoogleGenAI({
+  aiInstance = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
   });
 
-  return ai;
+  return aiInstance;
 };
 
 module.exports = getGemini;

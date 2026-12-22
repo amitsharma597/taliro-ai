@@ -37,13 +37,16 @@ export const sendChatMessage = async (message, conversationId = null) => {
     return {
       reply: data.reply,
       conversationId: data.conversationId,
+      userMessageId: data.userMessageId,
+      assistantMessageId: data.assistantMessageId,
     };
   } catch (error) {
     console.error("Chat API Error:", error.message);
     throw error;
   }
 };
-export const regenerateChatMessage = async (conversationId, userMessage) => {
+
+export const regenerateChatMessage = async (conversationId, messageId) => {
   try {
     const response = await fetch(`${API_URL}/api/chat/regenerate`, {
       method: "POST",
@@ -52,7 +55,7 @@ export const regenerateChatMessage = async (conversationId, userMessage) => {
       },
       body: JSON.stringify({
         conversationId,
-        userMessage,
+        messageId,
       }),
     });
 
