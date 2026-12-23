@@ -5,19 +5,25 @@ function Navbar({ toggleSidebar }) {
     <header className="app-navbar">
       <div className="navbar-left">
         <button
+          type="button"
           className="icon-button"
           onClick={toggleSidebar}
           aria-label="Toggle sidebar"
         >
-          <Menu size={19} />
+          <Menu size={18} strokeWidth={1.9} />
         </button>
 
-        <h2 className="logo">
+        <span className="logo">
           Taliro<span>.</span>
-        </h2>
+        </span>
       </div>
 
-      <span className="model-badge">AI Assistant</span>
+      <div className="model-badge" aria-label="AI Assistant Live">
+        <div className="model-badge-inner">
+          <span className="model-badge-dot" aria-hidden="true" />
+          <span className="model-badge-title">AI Assistant</span>
+        </div>
+      </div>
     </header>
   );
 }

@@ -14,6 +14,73 @@ export const checkServerHealth = async () => {
     throw error;
   }
 };
+export const streamChatMessage = async (
+  message,
+  conversationId = null,
+  { onMeta, onChunk, onDone, signal } = {},
+) => {
+  const response = await fetch(`${API_URL}/api/chat/stream`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message,
+      conversationId,
+    }),
+    signal,
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Unable to send message");
+  }
+
+  if (!response.body) {
+    throw new Error("Streaming is not supported in this browser");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+
+    const events = buffer.split("\n\n");
+    buffer = events.pop() || "";
+
+    for (const rawEvent of events) {
+      let eventName = "message";
+      const dataLines = [];
+
+      for (const line of rawEvent.split("\n")) {
+        if (line.startsWith("event:")) {
+          eventName = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+
+      if (dataLines.length === 0) continue;
+
+      const payload = JSON.parse(dataLines.join("\n"));
+
+      if (eventName === "meta") {
+        onMeta?.(payload);
+      } else if (eventName === "chunk") {
+        onChunk?.(payload);
+      } else if (eventName === "done") {
+        onDone?.(payload);
+      } else if (eventName === "error") {
+        throw new Error(payload.message || "Streaming failed");
+      }
+    }
+  }
+};
 
 export const sendChatMessage = async (message, conversationId = null) => {
   try {

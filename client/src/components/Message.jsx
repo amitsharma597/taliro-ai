@@ -179,7 +179,13 @@ function Message({ message, onRegenerate, loading }) {
           )}
         </div>
 
-        {!isUser && (
+        {!isUser && message.isStreaming && (
+          <div className="streaming-indicator" aria-live="polite">
+            <span className="streaming-dot"></span>
+          </div>
+        )}
+
+        {!isUser && !message.isStreaming && (
           <div className="response-actions">
             <button
               className="response-copy-button"
@@ -199,7 +205,7 @@ function Message({ message, onRegenerate, loading }) {
               {isSpeaking ? "Stop" : "Listen"}
             </button>
 
-            {!message.isError && (
+            {!message.isError && !message.isStopped && (
               <button
                 className="response-copy-button"
                 onClick={() => onRegenerate(message.id)}
@@ -209,6 +215,10 @@ function Message({ message, onRegenerate, loading }) {
                 <RotateCw size={14} />
                 Regenerate
               </button>
+            )}
+
+            {message.isStopped && (
+              <span className="stopped-label">Stopped</span>
             )}
 
             <span className="message-time">{formattedTime}</span>

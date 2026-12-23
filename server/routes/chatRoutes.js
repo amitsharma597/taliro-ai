@@ -11,6 +11,161 @@ const formatHistory = (messages, limit = 20) =>
     role: msg.role === "assistant" ? "model" : "user",
     parts: [{ text: msg.content }],
   }));
+// POST - Stream chat message (SSE)
+router.post("/stream", async (req, res) => {
+  let conversation;
+  let fullReply = "";
+  let savedAssistantMsg = null;
+
+  try {
+    const { message, conversationId } = req.body;
+
+    // Validate before setting SSE headers so errors return normal JSON
+    if (!message || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Message is required",
+      });
+    }
+
+    if (conversationId) {
+      if (!mongoose.Types.ObjectId.isValid(conversationId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid conversation ID",
+        });
+      }
+
+      conversation = await Conversation.findById(conversationId);
+
+      if (!conversation) {
+        return res.status(404).json({
+          success: false,
+          message: "Conversation not found",
+        });
+      }
+    } else {
+      conversation = new Conversation({
+        title: message.trim().slice(0, 40),
+        messages: [],
+      });
+    }
+
+    // Save user message first so real IDs exist before streaming starts
+    conversation.messages.push({
+      role: "user",
+      content: message.trim(),
+    });
+    await conversation.save();
+
+    const savedUserMsg =
+      conversation.messages[conversation.messages.length - 1];
+
+    // Switch response into Server-Sent Events mode
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+
+    const sendEvent = (event, data) => {
+      if (!res.writableEnded && !res.destroyed) {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      }
+    };
+
+    let aborted = false;
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        aborted = true;
+      }
+    });
+
+    sendEvent("meta", {
+      conversationId: conversation._id,
+      userMessageId: savedUserMsg._id,
+    });
+
+    const ai = await getGemini();
+
+    const responseStream = await ai.models.generateContentStream({
+      model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+      contents: formatHistory(conversation.messages),
+    });
+
+    for await (const chunk of responseStream) {
+      if (aborted) break;
+
+      const text = chunk.text;
+      if (text) {
+        fullReply += text;
+        sendEvent("chunk", { text });
+      }
+    }
+
+    // Save full reply, or partial reply if the user clicked Stop mid-stream
+    if (fullReply.trim()) {
+      conversation.messages.push({
+        role: "assistant",
+        content: fullReply,
+      });
+      await conversation.save();
+      savedAssistantMsg =
+        conversation.messages[conversation.messages.length - 1];
+
+      if (!aborted) {
+        sendEvent("done", { assistantMessageId: savedAssistantMsg._id });
+      }
+    } else if (!aborted) {
+      const fallback = "I couldn't generate a response for that.";
+      conversation.messages.push({
+        role: "assistant",
+        content: fallback,
+      });
+      await conversation.save();
+      savedAssistantMsg =
+        conversation.messages[conversation.messages.length - 1];
+
+      sendEvent("chunk", { text: fallback });
+      sendEvent("done", { assistantMessageId: savedAssistantMsg._id });
+    }
+
+    if (!res.writableEnded) {
+      res.end();
+    }
+  } catch (error) {
+    console.error("Stream Chat API Error:", error.message);
+
+    if (!res.headersSent) {
+      return res.status(500).json({
+        success: false,
+        message: "Unable to generate AI response",
+      });
+    }
+
+    // Preserve partial reply if stream broke midway
+    if (conversation && fullReply.trim() && !savedAssistantMsg) {
+      try {
+        conversation.messages.push({
+          role: "assistant",
+          content: fullReply,
+        });
+        await conversation.save();
+      } catch (saveError) {
+        console.error("Failed to save partial reply:", saveError.message);
+      }
+    }
+
+    if (!res.writableEnded && !res.destroyed) {
+      res.write(
+        `event: error\ndata: ${JSON.stringify({
+          message: "Unable to complete response",
+        })}\n\n`,
+      );
+      res.end();
+    }
+  }
+});
 
 // POST - Send chat message
 router.post("/", async (req, res) => {

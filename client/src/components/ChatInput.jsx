@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
-import { ArrowUp, LoaderCircle, Mic, MicOff } from "lucide-react";
+import { ArrowUp, LoaderCircle, Mic, MicOff, Square } from "lucide-react";
 
-function ChatInput({ onSendMessage, loading }) {
+function ChatInput({ onSendMessage, loading, isStreaming, onStopGeneration }) {
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -15,6 +15,7 @@ function ChatInput({ onSendMessage, loading }) {
     window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const browserSupportsSpeech = Boolean(SpeechRecognition);
+  const isBusy = loading || isStreaming;
 
   // Auto-expand textarea up to 140px
   useEffect(() => {
@@ -28,7 +29,7 @@ function ChatInput({ onSendMessage, loading }) {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!input.trim() || loading) return;
+    if (!input.trim() || isBusy) return;
 
     if (listening) {
       recognitionRef.current?.stop();
@@ -161,7 +162,7 @@ function ChatInput({ onSendMessage, loading }) {
             }
           }}
           rows={1}
-          disabled={loading}
+          disabled={isBusy}
         />
 
         <div className="input-controls">
@@ -169,7 +170,7 @@ function ChatInput({ onSendMessage, loading }) {
             className="voice-language"
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            disabled={listening || loading}
+            disabled={listening || isBusy}
             aria-label="Voice recognition language"
           >
             <option value="en-IN">English</option>
@@ -180,24 +181,35 @@ function ChatInput({ onSendMessage, loading }) {
             type="button"
             className={`voice-button ${listening ? "listening" : ""}`}
             onClick={startListening}
-            disabled={loading || !browserSupportsSpeech}
+            disabled={isBusy || !browserSupportsSpeech}
             aria-label={listening ? "Stop recording" : "Start voice input"}
           >
             {listening ? <MicOff size={17} /> : <Mic size={17} />}
           </button>
 
-          <button
-            type="submit"
-            className="send-button"
-            disabled={!input.trim() || loading}
-            aria-label="Send message"
-          >
-            {loading ? (
-              <LoaderCircle size={17} className="spin" />
-            ) : (
-              <ArrowUp size={17} />
-            )}
-          </button>
+          {isStreaming ? (
+            <button
+              type="button"
+              className="send-button stop-button"
+              onClick={onStopGeneration}
+              aria-label="Stop generating"
+            >
+              <Square size={14} fill="currentColor" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="send-button"
+              disabled={!input.trim() || loading}
+              aria-label="Send message"
+            >
+              {loading ? (
+                <LoaderCircle size={17} className="spin" />
+              ) : (
+                <ArrowUp size={17} />
+              )}
+            </button>
+          )}
         </div>
       </form>
 
