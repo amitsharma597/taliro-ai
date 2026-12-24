@@ -14,10 +14,11 @@ export const checkServerHealth = async () => {
     throw error;
   }
 };
+
 export const streamChatMessage = async (
   message,
   conversationId = null,
-  { onMeta, onChunk, onDone, signal } = {},
+  { onMeta, onChunk, onDone, onTitle, signal } = {},
 ) => {
   const response = await fetch(`${API_URL}/api/chat/stream`, {
     method: "POST",
@@ -75,6 +76,8 @@ export const streamChatMessage = async (
         onChunk?.(payload);
       } else if (eventName === "done") {
         onDone?.(payload);
+      } else if (eventName === "title") {
+        onTitle?.(payload);
       } else if (eventName === "error") {
         throw new Error(payload.message || "Streaming failed");
       }
@@ -103,6 +106,7 @@ export const sendChatMessage = async (message, conversationId = null) => {
 
     return {
       reply: data.reply,
+      title: data.title,
       conversationId: data.conversationId,
       userMessageId: data.userMessageId,
       assistantMessageId: data.assistantMessageId,
@@ -138,6 +142,7 @@ export const regenerateChatMessage = async (conversationId, messageId) => {
     throw error;
   }
 };
+
 // Get all conversations
 export const getConversations = async () => {
   try {
@@ -173,6 +178,31 @@ export const getConversation = async (conversationId) => {
     throw error;
   }
 };
+
+// Rename conversation
+export const renameConversation = async (conversationId, title) => {
+  try {
+    const response = await fetch(`${API_URL}/api/chat/${conversationId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ title }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Unable to rename conversation");
+    }
+
+    return data.conversation;
+  } catch (error) {
+    console.error("Rename Conversation Error:", error.message);
+    throw error;
+  }
+};
+
 // Delete conversation
 export const deleteConversation = async (conversationId) => {
   try {

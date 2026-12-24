@@ -8,6 +8,7 @@ import {
   regenerateChatMessage,
   getConversations,
   getConversation,
+  renameConversation,
   deleteConversation,
 } from "./services/api";
 import "./index.css";
@@ -96,6 +97,29 @@ function App() {
       setSidebarOpen(true);
     } catch (error) {
       console.error("Failed to load conversation:", error.message);
+    }
+  };
+
+  // Rename conversation
+  const handleRenameConversation = async (id, newTitle) => {
+    const trimmedTitle = newTitle.trim();
+    if (!trimmedTitle) return false;
+
+    try {
+      const updated = await renameConversation(id, trimmedTitle);
+
+      setConversations((prev) =>
+        prev.map((conversation) =>
+          conversation._id === id
+            ? { ...conversation, title: updated.title }
+            : conversation,
+        ),
+      );
+
+      return true;
+    } catch (error) {
+      console.error("Failed to rename conversation:", error.message);
+      return false;
     }
   };
 
@@ -219,6 +243,22 @@ function App() {
             ),
           );
         },
+        onTitle: ({ conversationId: titledId, title }) => {
+          if (
+            controller.signal.aborted ||
+            abortControllerRef.current !== controller
+          ) {
+            return;
+          }
+
+          setConversations((prev) =>
+            prev.map((conversation) =>
+              conversation._id === titledId
+                ? { ...conversation, title }
+                : conversation,
+            ),
+          );
+        },
       });
 
       await fetchConversations();
@@ -314,6 +354,7 @@ function App() {
           conversations={conversations}
           activeConversationId={conversationId}
           onSelectConversation={handleSelectConversation}
+          onRenameConversation={handleRenameConversation}
           onDeleteConversation={handleDeleteConversation}
         />
 

@@ -1791,3 +1791,88 @@ button {
   font-size: 10.5px;
   font-weight: 500;
 }
+/* SMART TITLES & INLINE RENAME */
+.history-item > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-item.editing {
+  background: rgba(168, 85, 247, 0.14);
+}
+
+.rename-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  border-radius: 6px;
+  background: rgba(15, 10, 26, 0.9);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.rename-input:focus {
+  border-color: var(--purple-light, #c084fc);
+  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.2);
+}
+
+.history-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.history-actions .delete-chat-button {
+  margin-left: 0;
+}
+
+.rename-chat-button,
+.rename-confirm-button,
+.rename-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.rename-chat-button {
+  opacity: 0;
+}
+
+.history-item:hover .rename-chat-button,
+.history-item.active .rename-chat-button,
+.history-item:focus-within .rename-chat-button {
+  opacity: 1;
+}
+
+.rename-chat-button:hover {
+  background: rgba(192, 132, 252, 0.16);
+  color: var(--purple-light, #c084fc);
+}
+
+.rename-confirm-button:hover {
+  background: rgba(52, 211, 153, 0.16);
+  color: #34d399;
+}
+
+.rename-cancel-button:hover {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+}

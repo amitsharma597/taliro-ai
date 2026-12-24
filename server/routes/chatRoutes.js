@@ -11,6 +11,45 @@ const formatHistory = (messages, limit = 20) =>
     role: msg.role === "assistant" ? "model" : "user",
     parts: [{ text: msg.content }],
   }));
+
+// Helper: generate a short 3–5 word title for a new conversation
+const generateSmartTitle = async (ai, userMessage, assistantReply) => {
+  try {
+    const response = await ai.models.generateContent({
+      model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text:
+                "Generate a short, clear 3 to 5 word title for this conversation. " +
+                "Return only the title text with no quotes, no markdown, and no trailing punctuation.\n\n" +
+                `User: ${userMessage.trim().slice(0, 300)}\n` +
+                `Assistant: ${assistantReply.trim().slice(0, 300)}`,
+            },
+          ],
+        },
+      ],
+    });
+
+    const cleaned = (response.text || "")
+      .replace(/[*_`#]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^["']+|["']+$/g, "")
+      .replace(/[.!?:]+$/g, "")
+      .replace(/^["']+|["']+$/g, "")
+      .trim()
+      .slice(0, 60);
+
+    return cleaned || null;
+  } catch (error) {
+    console.warn("Smart Title Error:", error.message);
+    return null;
+  }
+};
+
 // POST - Stream chat message (SSE)
 router.post("/stream", async (req, res) => {
   let conversation;
@@ -19,6 +58,7 @@ router.post("/stream", async (req, res) => {
 
   try {
     const { message, conversationId } = req.body;
+    const isNewConversation = !conversationId;
 
     // Validate before setting SSE headers so errors return normal JSON
     if (!message || !message.trim()) {
@@ -115,6 +155,27 @@ router.post("/stream", async (req, res) => {
 
       if (!aborted) {
         sendEvent("done", { assistantMessageId: savedAssistantMsg._id });
+
+        // Generate a smart title once for new conversations
+        if (isNewConversation) {
+          try {
+            const smartTitle = await generateSmartTitle(ai, message, fullReply);
+
+            if (smartTitle) {
+              conversation.title = smartTitle;
+              await conversation.save();
+
+              if (!aborted) {
+                sendEvent("title", {
+                  conversationId: conversation._id,
+                  title: smartTitle,
+                });
+              }
+            }
+          } catch (titleError) {
+            console.warn("Failed to save smart title:", titleError.message);
+          }
+        }
       }
     } else if (!aborted) {
       const fallback = "I couldn't generate a response for that.";
@@ -171,6 +232,7 @@ router.post("/stream", async (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const { message, conversationId } = req.body;
+    const isNewConversation = !conversationId;
 
     if (!message || !message.trim()) {
       return res.status(400).json({
@@ -223,6 +285,13 @@ router.post("/", async (req, res) => {
       content: aiReply,
     });
 
+    if (isNewConversation && response.text) {
+      const smartTitle = await generateSmartTitle(ai, message, aiReply);
+      if (smartTitle) {
+        conversation.title = smartTitle;
+      }
+    }
+
     await conversation.save();
 
     const savedUserMsg =
@@ -233,6 +302,7 @@ router.post("/", async (req, res) => {
     res.json({
       success: true,
       reply: aiReply,
+      title: conversation.title,
       conversationId: conversation._id,
       userMessageId: savedUserMsg._id,
       assistantMessageId: savedAssistantMsg._id,
@@ -317,6 +387,7 @@ router.post("/regenerate", async (req, res) => {
     });
   }
 });
+
 // GET - All conversations
 router.get("/", async (req, res) => {
   try {
@@ -372,12 +443,13 @@ router.get("/:id", async (req, res) => {
     });
   }
 });
-// DELETE - Conversation
-router.delete("/:id", async (req, res) => {
+
+// PATCH - Rename conversation
+router.patch("/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    const { title } = req.body;
 
-    // Validate conversation ID
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
@@ -385,7 +457,57 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    // Delete conversation
+    if (typeof title !== "string" || !title.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Title is required",
+      });
+    }
+
+    const trimmedTitle = title.trim().slice(0, 60);
+
+    const conversation = await Conversation.findById(id);
+
+    if (!conversation) {
+      return res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+    }
+
+    conversation.title = trimmedTitle;
+    await conversation.save({ timestamps: false });
+
+    res.json({
+      success: true,
+      conversation: {
+        _id: conversation._id,
+        title: conversation.title,
+        updatedAt: conversation.updatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Rename Conversation Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: "Unable to rename conversation",
+    });
+  }
+});
+
+// DELETE - Conversation
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid conversation ID",
+      });
+    }
+
     const conversation = await Conversation.findByIdAndDelete(id);
 
     if (!conversation) {
