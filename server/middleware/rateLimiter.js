@@ -1,6 +1,6 @@
 const rateLimit = require("express-rate-limit");
 
-// General limit for chat CRUD endpoints
+// General limit for chat CRUD endpoints and /api/auth/me
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 100, // max 100 requests per IP per window
@@ -25,4 +25,16 @@ const aiLimiter = rateLimit({
   },
 });
 
-module.exports = { apiLimiter, aiLimiter };
+// Strict limit for signup/login to slow down brute-force attempts
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 15, // max 15 auth attempts per IP per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many authentication attempts. Please try again later.",
+  },
+});
+
+module.exports = { apiLimiter, aiLimiter, authLimiter };

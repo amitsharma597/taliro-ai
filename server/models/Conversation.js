@@ -20,6 +20,11 @@ const messageSchema = new mongoose.Schema({
 // Conversation Schema
 const conversationSchema = new mongoose.Schema(
   {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     title: {
       type: String,
       default: "New Conversation",
@@ -30,6 +35,9 @@ const conversationSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+// Fast sidebar lookup: filter by user, sorted newest first
+conversationSchema.index({ userId: 1, updatedAt: -1 });
 
 const Conversation = mongoose.model("Conversation", conversationSchema);
 

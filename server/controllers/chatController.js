@@ -106,7 +106,10 @@ const streamMessage = async (req, res) => {
     const isNewConversation = !conversationId;
 
     if (conversationId) {
-      conversation = await Conversation.findById(conversationId);
+      conversation = await Conversation.findOne({
+        _id: conversationId,
+        userId: req.user._id,
+      });
 
       if (!conversation) {
         return res.status(404).json({
@@ -116,6 +119,7 @@ const streamMessage = async (req, res) => {
       }
     } else {
       conversation = new Conversation({
+        userId: req.user._id,
         title: trimmedMessage.slice(0, 40),
         messages: [],
       });
@@ -279,7 +283,10 @@ const regenerateMessage = async (req, res) => {
       });
     }
 
-    const conversation = await Conversation.findById(conversationId);
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      userId: req.user._id,
+    });
 
     if (!conversation) {
       return res.status(404).json({
@@ -337,7 +344,7 @@ const regenerateMessage = async (req, res) => {
 // GET /api/chat - All conversations
 const getConversations = async (req, res) => {
   try {
-    const conversations = await Conversation.find()
+    const conversations = await Conversation.find({ userId: req.user._id })
       .select("_id title updatedAt")
       .sort({ updatedAt: -1 });
 
@@ -367,7 +374,10 @@ const getConversationById = async (req, res) => {
       });
     }
 
-    const conversation = await Conversation.findById(id);
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
 
     if (!conversation) {
       return res.status(404).json({
@@ -412,7 +422,10 @@ const renameConversation = async (req, res) => {
 
     const trimmedTitle = title.trim().slice(0, MAX_TITLE_LENGTH);
 
-    const conversation = await Conversation.findById(id);
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
 
     if (!conversation) {
       return res.status(404).json({
@@ -454,7 +467,10 @@ const deleteConversation = async (req, res) => {
       });
     }
 
-    const conversation = await Conversation.findByIdAndDelete(id);
+    const conversation = await Conversation.findOneAndDelete({
+      _id: id,
+      userId: req.user._id,
+    });
 
     if (!conversation) {
       return res.status(404).json({
