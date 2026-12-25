@@ -1,20 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-export const checkServerHealth = async () => {
-  try {
-    const response = await fetch(`${API_URL}/api/health`);
-
-    if (!response.ok) {
-      throw new Error("Server health check failed");
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("Health Check Error:", error.message);
-    throw error;
-  }
-};
-
 export const streamChatMessage = async (
   message,
   conversationId = null,

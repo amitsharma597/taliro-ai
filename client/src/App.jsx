@@ -3,7 +3,6 @@ import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
 import Navbar from "./components/Navbar";
 import {
-  checkServerHealth,
   streamChatMessage,
   regenerateChatMessage,
   getConversations,
@@ -50,24 +49,12 @@ function App() {
 
   // Connect backend and fetch history
   useEffect(() => {
-    const connectBackend = async () => {
-      try {
-        const data = await checkServerHealth();
-        console.log(data.message);
-
-        await fetchConversations();
-      } catch (error) {
-        console.log(error);
-      }
-    };
-
-    connectBackend();
+    fetchConversations();
 
     return () => {
       abortControllerRef.current?.abort();
     };
   }, [fetchConversations]);
-
   // Start new chat
   const handleNewChat = () => {
     cancelActiveStream();
