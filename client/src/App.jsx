@@ -1,8 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Loader2 } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
 import Navbar from "./components/Navbar";
+import AuthPage from "./components/AuthPage";
+import { useAuth } from "./context/useAuth";
 import {
+  getToken,
   streamChatMessage,
   regenerateChatMessage,
   getConversations,
@@ -12,7 +16,7 @@ import {
 } from "./services/api";
 import "./index.css";
 
-function App() {
+function ChatWorkspace({ user, onLogout }) {
   const [messages, setMessages] = useState([]);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -22,13 +26,19 @@ function App() {
 
   const abortControllerRef = useRef(null);
 
-  // Fetch all conversations
+  // Fetch all conversations for the logged-in user
   const fetchConversations = useCallback(async () => {
+    if (!getToken()) return;
+
     try {
       const data = await getConversations();
-      setConversations(data);
+      if (getToken()) {
+        setConversations(data);
+      }
     } catch (error) {
-      console.error("Failed to fetch conversations:", error.message);
+      if (error.status !== 401) {
+        console.error("Failed to fetch conversations:", error.message);
+      }
     }
   }, []);
 
@@ -47,7 +57,7 @@ function App() {
     abortControllerRef.current?.abort();
   };
 
-  // Connect backend and fetch history
+  // Fetch history on mount and abort active streams on unmount/logout
   useEffect(() => {
     fetchConversations();
 
@@ -55,6 +65,7 @@ function App() {
       abortControllerRef.current?.abort();
     };
   }, [fetchConversations]);
+
   // Start new chat
   const handleNewChat = () => {
     cancelActiveStream();
@@ -71,7 +82,6 @@ function App() {
       const conversation = await getConversation(id);
 
       setConversationId(conversation._id);
-
       setMessages(
         conversation.messages.map((message) => ({
           id: message._id,
@@ -83,7 +93,9 @@ function App() {
 
       setSidebarOpen(true);
     } catch (error) {
-      console.error("Failed to load conversation:", error.message);
+      if (error.status !== 401) {
+        console.error("Failed to load conversation:", error.message);
+      }
     }
   };
 
@@ -105,7 +117,9 @@ function App() {
 
       return true;
     } catch (error) {
-      console.error("Failed to rename conversation:", error.message);
+      if (error.status !== 401) {
+        console.error("Failed to rename conversation:", error.message);
+      }
       return false;
     }
   };
@@ -131,7 +145,9 @@ function App() {
         setConversationId(null);
       }
     } catch (error) {
-      console.error("Failed to delete conversation:", error.message);
+      if (error.status !== 401) {
+        console.error("Failed to delete conversation:", error.message);
+      }
     }
   };
 
@@ -250,6 +266,8 @@ function App() {
 
       await fetchConversations();
     } catch (error) {
+      if (error.status === 401 || !getToken()) return;
+
       const isCurrentStream = abortControllerRef.current === controller;
 
       if (error.name === "AbortError") {
@@ -263,7 +281,9 @@ function App() {
           );
         }
 
-        await fetchConversations();
+        if (isCurrentStream) {
+          await fetchConversations();
+        }
       } else if (isCurrentStream) {
         console.error("Failed to send message:", error.message);
 
@@ -324,7 +344,9 @@ function App() {
 
       await fetchConversations();
     } catch (error) {
-      console.error("Failed to regenerate response:", error.message);
+      if (error.status !== 401) {
+        console.error("Failed to regenerate response:", error.message);
+      }
     } finally {
       setLoading(false);
     }
@@ -337,6 +359,8 @@ function App() {
       <div className="app-body">
         <Sidebar
           isOpen={sidebarOpen}
+          user={user}
+          onLogout={onLogout}
           onNewChat={handleNewChat}
           conversations={conversations}
           activeConversationId={conversationId}
@@ -357,6 +381,52 @@ function App() {
       </div>
     </div>
   );
+}
+
+function App() {
+  const { user, authLoading, authError, retryAuth, logout } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div className="auth-loading">
+        <div className="logo">
+          Taliro<span> AI</span>
+        </div>
+        <div className="auth-loading-status">
+          <Loader2 size={18} className="spin" />
+          <span>Checking your session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (authError && !user) {
+    return (
+      <div className="auth-page">
+        <div className="auth-glow" />
+        <div className="auth-card auth-error-card">
+          <div className="auth-brand">
+            <div className="logo">
+              Taliro<span> AI</span>
+            </div>
+            <p className="auth-tagline">{authError}</p>
+          </div>
+          <button type="button" className="auth-submit" onClick={retryAuth}>
+            Try Again
+          </button>
+          <button type="button" className="auth-secondary-btn" onClick={logout}>
+            Back to Sign In
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <AuthPage />;
+  }
+
+  return <ChatWorkspace key={user.id} user={user} onLogout={logout} />;
 }
 
 export default App;

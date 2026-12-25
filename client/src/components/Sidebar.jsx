@@ -2,15 +2,25 @@ import { useState, useRef, useEffect } from "react";
 import {
   Plus,
   MessageSquare,
-  Settings,
+  LogOut,
   Trash2,
   Pencil,
   Check,
   X,
 } from "lucide-react";
 
+const getInitials = (name) => {
+  if (!name || typeof name !== "string") return "U";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "U";
+  if (parts.length === 1) return parts[0][0].toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
 function Sidebar({
   isOpen,
+  user,
+  onLogout,
   onNewChat,
   conversations,
   activeConversationId,
@@ -203,14 +213,22 @@ function Sidebar({
 
       <div className="sidebar-footer">
         <div className="profile">
-          <div className="profile-avatar">A</div>
+          <div className="profile-avatar">{getInitials(user?.name)}</div>
 
           <div className="profile-info">
-            <h4>Amit Sharma</h4>
-            <p>Free Plan</p>
+            <h4 title={user?.name}>{user?.name || "User"}</h4>
+            <p title={user?.email}>{user?.email || ""}</p>
           </div>
 
-          <Settings size={17} className="profile-settings-icon" />
+          <button
+            type="button"
+            className="logout-button"
+            onClick={onLogout}
+            aria-label="Log out"
+            title="Log out"
+          >
+            <LogOut size={16} />
+          </button>
         </div>
       </div>
     </aside>
